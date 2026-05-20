@@ -1,43 +1,122 @@
-//when user input symbol and clicks 'add stock' button then 
-//handleSubmit function is called and inside handleSubmit function, symbol is given to onAddStock 
-//function(is a prop passed by App.jsx) . in App.jsx onAddStock is pointing to a function called 
-//handleAddStock which includes symbol to stocks list.
-
-
-// Import React and useState hook
 import React, { useState } from "react";
+import { useDebounce } from "../utils/debounce";
 
-// Define the StockListHeader component which takes a function 'onAddStock' as a prop
 export default function StockListHeader({ onAddStock }) {
-  // 1-symbol entered by user 
   const [symbol, setSymbol] = useState("");
-// Function to handle the Add Stock button click
-  const handleSubmit = () => {
-    if (symbol) {
-      onAddStock(symbol); // // on addstock is a prop passed from app.jsx(in above function) 
-      setSymbol(""); // Clear the input field after adding the stock
+  const [isDebouncing, setIsDebouncing] = useState(false);
+
+  // ✅ Debounced function (runs after user stops typing)
+  const debouncedAddStock = useDebounce((symbolValue) => {
+  const trimmed = symbolValue.trim().toUpperCase();
+
+  if (!trimmed) {
+    setIsDebouncing(false);
+    return;
+  }
+
+  // ✅ ADD THIS CONDITION
+  if (trimmed.length < 3) {
+    console.log("⏳ Waiting for full symbol...");
+    setIsDebouncing(false);
+    return;
+  }
+
+  // Validate format
+  if (!/^[A-Z0-9]{1,5}$/.test(trimmed)) {
+    console.warn(`⚠️ Invalid symbol: ${trimmed}`);
+    setIsDebouncing(false);
+    return;
+  }
+
+  console.log(`✅ Debounced add stock: ${trimmed}`);
+  onAddStock(trimmed);
+
+  setSymbol("");
+  setIsDebouncing(false);
+}, 500);
+
+  // ✅ Handle typing (NO FREEZE)
+  const handleInputChange = (e) => {
+    const value = e.target.value;
+    setSymbol(value);
+
+    if (value.trim()) {
+      setIsDebouncing(true);
+      console.log(`⏳ Typing: "${value}"`);
+      
+    } else {
+      setIsDebouncing(false);
     }
   };
 
-  // JSX to render the input and button
-  return (
-    <div className="flex justify-between items-center gap-4">
-      {/* Input field to type the stock symbol */}
-      <input
-        type="text"
-        value={symbol} // Bind input value to the 'symbol' state
-        onChange={(e) => setSymbol(e.target.value)} // Update symbol state as user types
-        className="p-2 rounded-md border border-gray-400"
-        placeholder="Enter Stock Symbol"
-      />
+  // ✅ Manual submit (button / Enter)
+  const handleSubmit = () => {
+    const trimmed = symbol.trim().toUpperCase();
 
-      {/* Button to trigger adding the stock */}
-      <button
-        onClick={handleSubmit} // Call handleSubmit when button is clicked
-        className="bg-primary text-white px-5 py-3 rounded-md"
-      >
-        Add Stock
-      </button>
+    if (!trimmed) {
+      alert("Please enter a stock symbol");
+      return;
+    }
+
+    if (!/^[A-Z0-9]{1,5}$/.test(trimmed)) {
+      alert("Invalid symbol format (1-5 letters/numbers)");
+      return;
+    }
+
+    console.log(`✅ Manual add: ${trimmed}`);
+    onAddStock(trimmed);
+
+    setSymbol("");
+    setIsDebouncing(false);
+  };
+
+  // ✅ Enter key support
+  const handleKeyPress = (e) => {
+    if (e.key === "Enter") {
+      handleSubmit();
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 p-4 bg-blue-50 rounded-lg relative">
+      
+      {/* INPUT + BUTTON */}
+      <div className="flex gap-4 items-center">
+        <div className="flex-1 relative">
+          <input
+            type="text"
+            value={symbol}
+            onChange={handleInputChange}
+            onKeyPress={handleKeyPress}
+            placeholder="Enter Stock Symbol (e.g., AAPL)"
+            className="w-full p-3 rounded-md border-2 border-blue-300 focus:border-blue-600 focus:outline-none transition"
+          />
+
+          {/* ✅ Debounce indicator (NO DISABLE) */}
+          {isDebouncing && (
+            <div className="absolute right-3 top-3 text-sm text-blue-600 font-semibold">
+              <span className="animate-pulse">⏳ Typing...</span>
+            </div>
+          )}
+        </div>
+
+        <button
+          onClick={handleSubmit}
+          disabled={!symbol.trim()}
+          className={`px-6 py-3 rounded-md font-semibold transition ${
+            symbol.trim()
+              ? "bg-green-600 text-white hover:bg-green-700"
+              : "bg-gray-300 text-gray-600 cursor-not-allowed"
+          }`}
+        >
+          ➕ Add
+        </button>
+      </div>
+
+      {/* HELP TEXT */}
+      <p className="text-xs text-gray-600">
+        💡 Type symbol → auto add after 0.5s OR press Enter
+      </p>
     </div>
   );
 }

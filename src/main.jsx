@@ -10,3 +10,4 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <App />{/*parent of all components */}
   </React.StrictMode>
 );
+//Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received YEH CHROME KA EROOR H
